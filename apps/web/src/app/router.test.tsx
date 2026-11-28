@@ -7,13 +7,21 @@ vi.mock('./routeChunks', () => ({
   KitchenRoute: () => null,
   PublicMenuRoute: () => null,
   TimeclockRoute: () => null,
+  StationPairRoute: () => null,
   AdminRoute: () => null,
 }));
 vi.mock('../features/auth/LoginPage', () => ({ LoginPage: () => null }));
 
 import { router } from './router';
 import { RoleGate } from './RoleGate';
-import { AdminRoute, KitchenRoute, PublicMenuRoute, TimeclockRoute, WaiterRoute } from './routeChunks';
+import {
+  AdminRoute,
+  KitchenRoute,
+  PublicMenuRoute,
+  StationPairRoute,
+  TimeclockRoute,
+  WaiterRoute,
+} from './routeChunks';
 
 const elementAt = (path: string): ReactElement<{ children?: ReactElement }> =>
   router.routes.find((r) => r.path === path)?.element as ReactElement<{
@@ -32,6 +40,7 @@ describe('router — rota tablosu', () => {
       '/mesai',
       '/mesai/bagla/:code',
       '/mesai/:qr',
+      '/istasyon',
       '/waiter/*',
       '/kitchen',
       '/admin/*',
@@ -65,6 +74,10 @@ describe('router — rota tablosu', () => {
   it('mesai okutma sayfası girişsiz ve kendi parçasında (0020)', () => {
     for (const path of ['/mesai', '/mesai/bagla/:code', '/mesai/:qr'])
       expect((elementAt(path).type as unknown) === TimeclockRoute).toBe(true);
+  });
+
+  it('istasyon kod eşleştirme sayfası girişsiz ve kendi parçasında (0021)', () => {
+    expect((elementAt('/istasyon').type as unknown) === StationPairRoute).toBe(true);
   });
 
   it('garson rotası `/waiter/*`: alt yollar bölümün kendi içinde çözülür', () => {

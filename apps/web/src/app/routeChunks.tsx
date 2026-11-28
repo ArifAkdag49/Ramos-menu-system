@@ -34,6 +34,9 @@ const PublicMenuPage = lazy(() =>
 const TimeclockPage = lazy(() =>
   import('../features/timeclock/TimeclockPage').then((m) => ({ default: m.TimeclockPage })),
 );
+const StationPairPage = lazy(() =>
+  import('../features/station/StationPairPage').then((m) => ({ default: m.StationPairPage })),
+);
 
 /** Garson bölümü (`features/waiter/WaiterApp.tsx`): sekmeler + sipariş girişi. */
 export const WaiterRoute = () => (
@@ -67,5 +70,12 @@ export const TimeclockRoute = () => (
 export const AdminRoute = () => (
   <Chunk>
     <AdminApp />
+  </Chunk>
+);
+
+/** Yazıcı istasyonunu kodla eşleştirme (0021) — restorandaki tablette, girişsiz. */
+export const StationPairRoute = () => (
+  <Chunk>
+    <StationPairPage />
   </Chunk>
 );

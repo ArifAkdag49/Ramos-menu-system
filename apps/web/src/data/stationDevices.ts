@@ -47,3 +47,24 @@ export function useRevokeStationDevice() {
     onSettled: () => void qc.invalidateQueries({ queryKey: qk.stationDevices }),
   });
 }
+
+/** `station_pair_code` (0021) dönüşü: düz kod yalnız bir kez gelir, hiçbir yerde saklanmaz. */
+export interface StationPairCode {
+  /** `ABCD-EF23` */
+  code: string;
+  /** Geçerlilik sonu (ISO). */
+  expires_at: string;
+  /** Aynı an, Berlin saatiyle `GG.AA.YYYY SS:DD`. */
+  expires: string;
+}
+
+/**
+ * Tek kullanımlık eşleştirme kodu üretir (yalnız admin, 24 saat geçerli). Tablet kodu `/istasyon`
+ * sayfasına yazınca listeye kendiliğinden eklenir; liste 30 sn'de bir tazelendiği için ayrıca
+ * geçersiz kılma gerekmez.
+ */
+export function useCreateStationPairCode() {
+  return useMutation({
+    mutationFn: () => callRpc<StationPairCode>('station_pair_code'),
+  });
+}

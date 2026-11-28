@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../../i18n';
 import type { SettingsRow } from '../../../data/settings';
 import type { SdpPrinter } from '../../../data/sdpPrinters';
-import type { StationDevice } from '../../../data/stationDevices';
+import type { StationDevice, StationPairCode } from '../../../data/stationDevices';
 
 // Veri katmanı sahte: canlı ayara ve yazıcı kaydına ASLA yazılmaz. Test, ekranın RPC'ye ne
 // gönderdiğini ve dönen tek seferlik adresi nasıl gösterdiğini ölçer.
@@ -14,6 +14,8 @@ const h = vi.hoisted(() => ({
   printers: [] as SdpPrinter[],
   devices: [] as StationDevice[],
   revokeDevice: vi.fn(),
+  createPairCode: vi.fn(),
+  pairCode: undefined as StationPairCode | undefined,
   updateSettings: vi.fn(),
   create: vi.fn(),
   rotate: vi.fn(),
@@ -33,6 +35,7 @@ vi.mock('../../../data/sdpPrinters', () => ({
 vi.mock('../../../data/stationDevices', () => ({
   useStationDevices: () => ({ data: h.devices, isLoading: false }),
   useRevokeStationDevice: () => ({ mutate: h.revokeDevice, isPending: false }),
+  useCreateStationPairCode: () => ({ mutate: h.createPairCode, isPending: false, data: h.pairCode }),
 }));
 
 import { useAuth } from '../../../lib/auth';
@@ -67,7 +70,8 @@ describe('<PrintRouteSection />', () => {
     h.row = { print_route: 'agent' } as unknown as SettingsRow;
     h.printers = [];
     h.devices = [];
-    for (const m of [h.updateSettings, h.create, h.rotate, h.setActive, h.revokeDevice])
+    h.pairCode = undefined;
+    for (const m of [h.updateSettings, h.create, h.rotate, h.setActive, h.revokeDevice, h.createPairCode])
       m.mockReset();
     useToast.getState().dismiss();
     useAuth.setState({
@@ -286,6 +290,35 @@ describe('<PrintRouteSection />', () => {
       message: 'Bu işlem için yetkin yok',
       tone: 'danger',
     });
+  });
+
+  it('eşleştirme kodu: düğme station_pair_code çağırır; dönen kod, süre ve adımlar gösterilir', async () => {
+    const user = userEvent.setup();
+    h.row = { print_route: 'station' } as unknown as SettingsRow;
+    const view = renderSection();
+    expect(screen.queryByText('Eşleştirme kodu')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Eşleştirme kodu üret' }));
+    expect(h.createPairCode).toHaveBeenCalledTimes(1);
+
+    h.pairCode = { code: 'ABCD-EF23', expires_at: '2026-11-29T10:00:00Z', expires: '29.11.2026 11:00' };
+    view.rerender(<PrintRouteSection supabaseUrl="https://abc.supabase.co" />);
+    // Sayfada başka `status` bölgeleri de var (bildirim alanı): kod kutusu içeriğinden bulunur.
+    const box = within(screen.getByText('ABCD-EF23').closest('[role="status"]') as HTMLElement);
+    expect(box.getByText('ABCD-EF23')).toBeInTheDocument();
+    expect(box.getByText('29.11.2026 11:00 tarihine kadar geçerli, bir kez kullanılır')).toBeInTheDocument();
+    expect(box.getByText(/Yazıcı istasyonu kodu ile eşleştir/)).toBeInTheDocument();
+  });
+
+  it('eşleştirme kodu üretilemezse çevrilmiş hata gösterilir', async () => {
+    const user = userEvent.setup();
+    h.row = { print_route: 'station' } as unknown as SettingsRow;
+    h.createPairCode.mockImplementation((_v: undefined, opts: MutateOpts<StationPairCode>) =>
+      opts.onError?.(new RpcError('not_authorized')),
+    );
+    renderSection();
+    await user.click(screen.getByRole('button', { name: 'Eşleştirme kodu üret' }));
+    expect(useToast.getState()).toMatchObject({ message: 'Bu işlem için yetkin yok', tone: 'danger' });
   });
 
   it('Web Config rehberi ve Epson yazıcı listesi yalnız SDP yolu seçiliyken görünür', async () => {

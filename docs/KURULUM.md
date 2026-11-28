@@ -177,7 +177,7 @@ Restorandaki **bir Android tablet** (çoğunlukla mutfak tableti) fişleri aynı
 **Gerekenler:**
 
 - Tablet ve yazıcı **aynı Wi-Fi / modem** ağında. Yazıcının IP adresi sabit olmalı (§2.3).
-- Tablette Ramo's v2 uygulaması, **mutfak** (ya da yönetici) hesabıyla giriş.
+- Tablette Ramo's v2 uygulaması, **mutfak** (ya da yönetici) hesabıyla giriş — ya da girişsiz, yöneticinin ürettiği **eşleştirme kodu** (aşağıda).
 - Tablet prize takılı, ekran zaman aşımı **Hiçbir zaman** (§4.1).
 
 **Kurulum:**
@@ -186,6 +186,14 @@ Restorandaki **bir Android tablet** (çoğunlukla mutfak tableti) fişleri aynı
 2. **Baskı yolu:** Yazıcı 1. adımdaki gibi **Ağdaki yazıcıyı bul** ile seçilip kaydedildiyse (uygulama v2.3.3+) baskı yolu kendiliğinden **Tablet yazıcı istasyonu** olur; ayrıca seçmek gerekmez. Elle girdiyseniz: **Ayarlar → Baskı yolu → Tablet yazıcı istasyonu** → **Baskı yolunu uygula**. Bilgisayar programı ve Epson Server Direct Print seçenekleri "Diğer yollar" başlığının altında katlıdır; telefon kurulumunda gerekmez. Bu andan itibaren fişleri yalnız tablet basar.
 3. **Tablette:** Ramo's uygulamasını açın → mutfak hesabıyla giriş → **Mutfak** ekranında başlığın altındaki **Yazıcı istasyonu** anahtarını **açın**. Rozet **Açık** olur; ilk fiş basılınca **Açık · son baskı 14:32** gibi saat görünür.
 4. **Deneyin:** **Ayarlar → Yazıcı bağlantısı → Test fişi bas**. Birkaç saniye içinde tabletten yazıcıya gider. Türkçe harfler bozuksa §2.5.
+
+**Kodla eşleştirme (tablette giriş yapmadan):** 3. adımın yerine kullanılabilir; tabletin mutfak hesabıyla giriş yapması gerekmez ve uygulama güncellemesi istemez (v2.1+ yeter).
+
+1. Yönetici, kendi cihazında **Admin → Ayarlar → Baskı yolu → Tablet yazıcı istasyonu → Eşleştirme kodu üret**'e basar. Ekranda `ABCD-EF23` biçiminde 8 karakterlik bir kod çıkar; **24 saat** geçerlidir ve **bir kez** kullanılır. Kod yalnız o an gösterilir; kaybolursa yenisi üretilir.
+2. Tablette Ramo's uygulaması açılır → giriş ekranının altındaki **Yazıcı istasyonu kodu ile eşleştir** → kod yazılır → **Eşleştir**. Büyük/küçük harf ve tire önemsizdir.
+3. Ekranda **Bu cihaz yazıcı istasyonu** kartı görünür (durum, basılan fiş sayısı, varsa yazıcı sorunu ve pil uyarısı). Sayfa kapatılabilir; hizmet arka planda çalışır. Tablet, **İstasyon tabletleri** listesine kendiliğinden eklenir.
+
+Kod geçersiz, kullanılmış ya da süresi dolmuşsa tablet "yeni kod isteyin" der. 15 dakikada 20 hatalı denemeden sonra yeni deneme bir süre kabul edilmez. Eşleştirmeyi kaldırmak için: Admin → **İstasyon tabletleri → Kaldır**. Aynı tablet yeni bir kodla yeniden eşleştirilirse eski kaydı listede "Bağlantı yok" olarak kalabilir; oradan kaldırın. Destek, kodu veritabanından da üretebilir: `npm run db:sql -- "select internal.station_pair_new_code(null)"`.
 
 **Bilmeniz gerekenler:**
 

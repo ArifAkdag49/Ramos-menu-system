@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n';
 
 const signIn = vi.fn();
@@ -9,6 +9,7 @@ vi.mock('../../lib/auth', () => ({
   useAuth: (sel: (s: unknown) => unknown) => sel({ signIn, profile: null, session: null, ready: true }),
   homeFor: () => '/waiter',
 }));
+import { __resetBackgroundStationForTests } from '../station/backgroundStation';
 import { LoginPage } from './LoginPage';
 
 const renderPage = () =>
@@ -60,5 +61,34 @@ describe('LoginPage — şifre önizleme', () => {
     expect(input.type).toBe('text');
     await user.click(screen.getByRole('button', { name: 'Şifreyi gizle' }));
     expect(input.type).toBe('password');
+  });
+});
+
+describe('LoginPage — yazıcı istasyonu kodu bağlantısı (0021)', () => {
+  type W = Window & { Capacitor?: unknown };
+
+  afterEach(() => {
+    delete (window as W).Capacitor;
+    __resetBackgroundStationForTests();
+  });
+
+  it('tarayıcıda görünmez', () => {
+    renderPage();
+    expect(screen.queryByRole('link', { name: /Yazıcı istasyonu kodu/ })).toBeNull();
+  });
+
+  it('arka plan istasyonunu destekleyen Android uygulamasında /istasyon sayfasına götürür', async () => {
+    (window as W).Capacitor = {
+      isNativePlatform: () => true,
+      Plugins: {
+        RamosPrinter: { getBackgroundStation: async () => ({ enabled: false }), startBackgroundStation: vi.fn() },
+      },
+    };
+    __resetBackgroundStationForTests();
+    renderPage();
+    expect(await screen.findByRole('link', { name: 'Yazıcı istasyonu kodu ile eşleştir' })).toHaveAttribute(
+      'href',
+      '/istasyon',
+    );
   });
 });
