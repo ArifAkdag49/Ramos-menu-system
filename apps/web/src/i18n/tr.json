@@ -39,7 +39,8 @@
     "pin": "PIN veya parola",
     "submit": "Giriş",
     "showPin": "Şifreyi göster",
-    "hidePin": "Şifreyi gizle"
+    "hidePin": "Şifreyi gizle",
+    "stationPair": "Yazıcı istasyonu kodu ile eşleştir"
   },
   "waiter": {
     "tables": {
@@ -739,7 +740,7 @@
         "copyError": "Kopyalanamadı — adresi elle seçin",
         "done": "Kaydettim, kapat",
         "devices": "İstasyon tabletleri",
-        "devicesEmpty": "Arka planda basan tablet yok — tablette Mutfak ekranındaki \"Yazıcı istasyonu\" anahtarını açın",
+        "devicesEmpty": "Arka planda basan tablet yok — aşağıdan eşleştirme kodu üretin ya da tablette Mutfak ekranındaki \"Yazıcı istasyonu\" anahtarını açın",
         "deviceLastPrint": "Son fiş: {{ago}}",
         "deviceNoPrint": "Henüz fiş basmadı",
         "removeDevice": "Kaldır",
@@ -753,7 +754,12 @@
           "step4": "ID ve Password boş kalabilir (ya da ID'ye yazıcı adını yazın). URL Encode: Enable.",
           "step5": "Uygulayıp yazıcıyı yeniden başlatın; birkaç saniye içinde bu listede \"Bağlı\" görünür.",
           "step6": "Sonra baskı yolunu \"Epson Server Direct Print\" yapıp uygulayın ve Test fişi basın."
-        }
+        },
+        "pairCodeCreate": "Eşleştirme kodu üret",
+        "pairCodeTitle": "Eşleştirme kodu",
+        "pairCodeHint": "Tablette ya da telefonda Ramo's uygulamasını açın → giriş ekranında \"Yazıcı istasyonu kodu ile eşleştir\" → bu kodu yazın. Giriş yapmak gerekmez; cihaz yazıcıyla aynı Wi-Fi'da olmalı.",
+        "pairCodeExpires": "{{time}} tarihine kadar geçerli, bir kez kullanılır",
+        "pairCodeOnce": "Kod yalnız şimdi gösterilir. Kaybolursa yenisini üretin; kullanılmayan eski kod süresi dolana kadar geçerli kalır."
       },
       "ticket": {
         "title": "Mutfak fişi",
@@ -1270,5 +1276,25 @@
     "failed": "Kaydedilemedi",
     "failedHint": "İnternet bağlantınızı kontrol edip QR kodu tekrar okutun.",
     "language": "Dil"
+  },
+  "stationPair": {
+    "title": "Yazıcı istasyonu",
+    "language": "Dil",
+    "intro": "Bu cihazı fiş yazıcısına bağlamak için yöneticinin verdiği kodu yazın. Giriş yapmanız gerekmez.",
+    "codeLabel": "Eşleştirme kodu",
+    "codeHint": "Kod 8 karakterdir (örnek: ABCD-EF23), 24 saat geçerlidir ve bir kez kullanılır.",
+    "submit": "Eşleştir",
+    "retry": "Hizmeti yeniden başlat",
+    "unsupported": "Bu sayfa yalnız Ramo's Android uygulamasında çalışır; tarayıcıdan eşleştirme yapılamaz.",
+    "unsupportedHint": "Restorandaki tablette ya da telefonda Ramo's uygulamasını açın ve giriş ekranındaki \"Yazıcı istasyonu kodu ile eşleştir\" bağlantısına dokunun.",
+    "paired": "Bu cihaz yazıcı istasyonu",
+    "pairedHint": "Bu sayfayı kapatabilirsiniz. Uygulama kapalıyken ve ekran kararmışken de fişler basılır.",
+    "rePair": "Yeni kodla yeniden eşleştir",
+    "backToLogin": "Giriş ekranına dön",
+    "errors": {
+      "badCode": "Kod geçersiz, kullanılmış ya da süresi dolmuş — yöneticiden yeni kod isteyin",
+      "rateLimited": "Çok fazla hatalı deneme yapıldı — 15 dakika sonra yeniden deneyin",
+      "unknown": "Eşleştirme yapılamadı — yeniden deneyin"
+    }
   }
 }

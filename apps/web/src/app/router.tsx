@@ -4,7 +4,14 @@ import { LoginPage } from '../features/auth/LoginPage';
 import type { Role } from '../lib/auth';
 import { HomeRedirect } from './pages';
 import { RoleGate } from './RoleGate';
-import { AdminRoute, KitchenRoute, PublicMenuRoute, TimeclockRoute, WaiterRoute } from './routeChunks';
+import {
+  AdminRoute,
+  KitchenRoute,
+  PublicMenuRoute,
+  StationPairRoute,
+  TimeclockRoute,
+  WaiterRoute,
+} from './routeChunks';
 
 const gate = (roles: Role[], element: ReactNode) => <RoleGate roles={roles}>{element}</RoleGate>;
 
@@ -26,6 +33,9 @@ export const router = createBrowserRouter([
   { path: '/mesai', element: <TimeclockRoute /> },
   { path: '/mesai/bagla/:code', element: <TimeclockRoute /> },
   { path: '/mesai/:qr', element: <TimeclockRoute /> },
+
+  // Yazıcı istasyonunu kodla eşleştirme (0021): girişsiz, restorandaki tablet/telefon (Android uygulaması).
+  { path: '/istasyon', element: <StationPairRoute /> },
 
   // `RoleGate` önce çalışır: parça yalnız rolü uyan oturumda indirilir.
   { path: '/waiter/*', element: gate(WAITER, <WaiterRoute />) },

@@ -129,7 +129,8 @@ export function stationDeviceName(ua: string = navigator.userAgent): string {
   return name.slice(0, DEVICE_NAME_MAX);
 }
 
-function readDeviceId(): string | null {
+/** Bu tarayıcı deposunda kayıtlı cihaz kimliği (`station_devices.id`); yoksa `null`. */
+export function readDeviceId(): string | null {
   try {
     return localStorage.getItem(STATION_BG_DEVICE_KEY);
   } catch {
@@ -137,7 +138,8 @@ function readDeviceId(): string | null {
   }
 }
 
-function writeDeviceId(id: string | null): void {
+/** Cihaz kimliğini saklar ya da (`null`) siler. Kodla eşleştirme (`pairStation.ts`) de bunu kullanır. */
+export function writeDeviceId(id: string | null): void {
   try {
     if (id) localStorage.setItem(STATION_BG_DEVICE_KEY, id);
     else localStorage.removeItem(STATION_BG_DEVICE_KEY);
@@ -146,8 +148,11 @@ function writeDeviceId(id: string | null): void {
   }
 }
 
-/** Cihaz kaydını siler. Kayıt zaten yoksa (`station_device_not_found`) başarı sayılır. */
-async function revokeDevice(id: string): Promise<boolean> {
+/**
+ * Cihaz kaydını siler. Kayıt zaten yoksa (`station_device_not_found`) başarı sayılır. Oturum yoksa ya da
+ * rol yetmiyorsa `false` döner (reddetmez).
+ */
+export async function revokeDevice(id: string): Promise<boolean> {
   try {
     await callRpc<void>('revoke_station_device', { p_id: id });
     return true;

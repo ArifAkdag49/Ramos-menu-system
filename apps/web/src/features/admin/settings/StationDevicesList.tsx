@@ -1,7 +1,8 @@
-import { Tablet, Trash2 } from 'lucide-react';
+import { KeyRound, Tablet, Trash2 } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  useCreateStationPairCode,
   useRevokeStationDevice,
   useStationDevices,
   type StationDevice,
@@ -30,13 +31,15 @@ const CONNECTION = {
 
 /**
  * Ayarlar > Baskı yolu > Tablet yazıcı istasyonu: arka planda basan tabletler (`station_devices`).
- * Kayıt tabletin Mutfak ekranındaki anahtarla oluşur; burada yalnız izlenir ve kaldırılır (anahtar
- * anında geçersiz olur, elindeki iş kuyruğa döner).
+ * Kayıt tabletin Mutfak ekranındaki anahtarla ya da buradan üretilen tek kullanımlık eşleştirme koduyla
+ * (0021, tablette giriş gerekmez) oluşur; burada izlenir ve kaldırılır (anahtar anında geçersiz olur,
+ * elindeki iş kuyruğa döner).
  */
 export function StationDevicesList() {
   const { t } = useTranslation();
   const devices = useStationDevices();
   const revoke = useRevokeStationDevice();
+  const pairCode = useCreateStationPairCode();
   const listId = useId();
   const list = devices.data ?? [];
   const now = new Date();
@@ -45,6 +48,11 @@ export function StationDevicesList() {
     const parts = agoParts(iso, now);
     return parts ? t(AGO_KEY[parts.unit], { count: parts.count }) : null;
   };
+
+  const createCode = () =>
+    pairCode.mutate(undefined, {
+      onError: (e) => toast(t(`errors.${e instanceof RpcError ? e.key : 'unknown'}`), 'danger'),
+    });
 
   const remove = (d: StationDevice) => {
     if (!window.confirm(t('admin.settings.printRoute.confirmRemoveDevice', { name: d.name })))
@@ -113,6 +121,34 @@ export function StationDevicesList() {
           })}
         </ul>
       )}
+
+      <div className="flex flex-col gap-2">
+        <Button
+          variant="secondary"
+          icon={<KeyRound aria-hidden size={18} />}
+          loading={pairCode.isPending}
+          onClick={createCode}
+          className="self-start"
+        >
+          {t('admin.settings.printRoute.pairCodeCreate')}
+        </Button>
+        {pairCode.data ? (
+          <div
+            role="status"
+            className="flex flex-col gap-2 rounded-control border border-lime/40 bg-lime/10 p-3"
+          >
+            <p className="text-sm font-semibold">{t('admin.settings.printRoute.pairCodeTitle')}</p>
+            <p className="select-all font-mono text-3xl font-semibold tracking-[0.15em]">
+              {pairCode.data.code}
+            </p>
+            <p className="text-sm">
+              {t('admin.settings.printRoute.pairCodeExpires', { time: pairCode.data.expires })}
+            </p>
+            <p className="text-sm text-muted">{t('admin.settings.printRoute.pairCodeHint')}</p>
+            <p className="text-xs text-muted">{t('admin.settings.printRoute.pairCodeOnce')}</p>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

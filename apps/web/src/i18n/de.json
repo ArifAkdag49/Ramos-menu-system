@@ -39,7 +39,8 @@
     "pin": "PIN oder Passwort",
     "submit": "Anmelden",
     "showPin": "Passwort anzeigen",
-    "hidePin": "Passwort verbergen"
+    "hidePin": "Passwort verbergen",
+    "stationPair": "Druckstation mit Code koppeln"
   },
   "waiter": {
     "tables": {
@@ -739,7 +740,7 @@
         "copyError": "Kopieren fehlgeschlagen — Adresse von Hand markieren",
         "done": "Gespeichert, schließen",
         "devices": "Stations-Tablets",
-        "devicesEmpty": "Kein Tablet druckt im Hintergrund — am Tablet in der Küchenansicht den Schalter „Druckstation“ einschalten",
+        "devicesEmpty": "Kein Tablet druckt im Hintergrund — unten einen Kopplungscode erzeugen oder am Tablet in der Küchenansicht den Schalter „Druckstation“ einschalten",
         "deviceLastPrint": "Letzter Bon: {{ago}}",
         "deviceNoPrint": "Noch kein Bon gedruckt",
         "removeDevice": "Entfernen",
@@ -753,7 +754,12 @@
           "step4": "ID und Password dürfen leer bleiben (oder Druckername als ID). URL Encode: Enable.",
           "step5": "Übernehmen und Drucker neu starten; nach wenigen Sekunden steht hier \"Verbunden\".",
           "step6": "Danach den Druckweg auf \"Epson Server Direct Print\" stellen, übernehmen und einen Testbon drucken."
-        }
+        },
+        "pairCodeCreate": "Kopplungscode erzeugen",
+        "pairCodeTitle": "Kopplungscode",
+        "pairCodeHint": "Am Tablet oder Handy die Ramo's-App öffnen → auf dem Anmeldebildschirm „Druckstation mit Code koppeln“ → diesen Code eingeben. Keine Anmeldung nötig; das Gerät muss im selben WLAN wie der Drucker sein.",
+        "pairCodeExpires": "Gültig bis {{time}}, einmal verwendbar",
+        "pairCodeOnce": "Der Code wird nur jetzt angezeigt. Geht er verloren, einen neuen erzeugen; ein unbenutzter alter Code bleibt bis zum Ablauf gültig."
       },
       "ticket": {
         "title": "Küchenbon",
@@ -1270,5 +1276,25 @@
     "failed": "Nicht gespeichert",
     "failedHint": "Prüfen Sie Ihre Internetverbindung und scannen Sie erneut.",
     "language": "Sprache"
+  },
+  "stationPair": {
+    "title": "Druckstation",
+    "language": "Sprache",
+    "intro": "Um dieses Gerät mit dem Bondrucker zu verbinden, den Code vom Administrator eingeben. Keine Anmeldung nötig.",
+    "codeLabel": "Kopplungscode",
+    "codeHint": "Der Code hat 8 Zeichen (Beispiel: ABCD-EF23), gilt 24 Stunden und ist einmal verwendbar.",
+    "submit": "Koppeln",
+    "retry": "Dienst neu starten",
+    "unsupported": "Diese Seite funktioniert nur in der Ramo's-Android-App; im Browser ist keine Kopplung möglich.",
+    "unsupportedHint": "Am Tablet oder Handy im Restaurant die Ramo's-App öffnen und auf dem Anmeldebildschirm „Druckstation mit Code koppeln“ antippen.",
+    "paired": "Dieses Gerät ist die Druckstation",
+    "pairedHint": "Diese Seite kann geschlossen werden. Bons werden auch bei geschlossener App und dunklem Bildschirm gedruckt.",
+    "rePair": "Mit neuem Code erneut koppeln",
+    "backToLogin": "Zurück zur Anmeldung",
+    "errors": {
+      "badCode": "Code ungültig, bereits verwendet oder abgelaufen — neuen Code vom Administrator anfordern",
+      "rateLimited": "Zu viele Fehlversuche — in 15 Minuten erneut versuchen",
+      "unknown": "Kopplung fehlgeschlagen — erneut versuchen"
+    }
   }
 }

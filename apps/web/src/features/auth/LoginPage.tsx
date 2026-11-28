@@ -1,9 +1,10 @@
-import { Eye, EyeOff, LogIn } from 'lucide-react';
+import { Eye, EyeOff, LogIn, Printer } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import logoUrl from '../../assets/brand/ramos-logo.webp';
 import { homeFor, useAuth } from '../../lib/auth';
+import { useStationMode } from '../station/useBackgroundStation';
 import { Button } from '../../ui/Button';
 
 const FIELD =
@@ -25,6 +26,8 @@ export function LoginPage() {
   const [showPin, setShowPin] = useState(false);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
+  // Yalnız arka plan istasyonunu destekleyen Android uygulamasında: tarayıcıda / garson PWA'sında görünmez.
+  const canPairStation = useStationMode() === 'background';
 
   useEffect(() => {
     if (profile) navigate(homeFor(profile.role), { replace: true });
@@ -138,6 +141,16 @@ export function LoginPage() {
           >
             {t('login.submit')}
           </Button>
+
+          {canPairStation ? (
+            <Link
+              to="/istasyon"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-base text-muted hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime"
+            >
+              <Printer aria-hidden size={18} />
+              {t('login.stationPair')}
+            </Link>
+          ) : null}
         </div>
       </form>
     </main>
