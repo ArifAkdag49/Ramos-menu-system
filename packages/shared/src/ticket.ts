@@ -25,6 +25,8 @@ export interface TicketPayload {
     isBeverage: boolean;
     variant: string | null;
     without: string[];
+    /** Ürünün çıkarılmamış (istenen) malzemeleri. Eski işlerde yoktur → eski "ohne …" satırı basılır. */
+    with?: string[];
     groups: { label: string; format: 'label_values' | 'values_only' | 'plus_each'; values: string[] }[];
     note: string | null;
     /** Satır toplamı (adet × birim fiyat, kuruş). Eski işlerde ve STORNO'da yoktur → fiyat sütunu basılmaz. */
@@ -154,7 +156,16 @@ function pushColumns(
   });
 }
 
-// Alt satırlar ("ohne …", "Soße: …", "+ Extra …") ürün adının altına hizalanır.
+// Malzeme satırı. Hiçbir şey çıkarılmadıysa basılmaz. Çıkarıldıysa yalnız İSTENENLER yazılır
+// ("nur Salat, Tomaten"), hepsi çıkarıldıysa "ohne alles": işletme istenmeyenlerin sayılmasını fişte
+// boşuna yer kaplıyor diye istemedi (18.12.2026). `with` taşımayan eski işlerde "ohne …" kalır.
+function ingredientLine(item: TicketItem, clean: (s: string) => string): string | null {
+  if (item.without.length === 0) return null;
+  if (!item.with) return `ohne ${item.without.map(clean).join(', ')}`;
+  return item.with.length > 0 ? `nur ${item.with.map(clean).join(', ')}` : 'ohne alles';
+}
+
+// Alt satırlar ("nur …", "Soße: …", "+ Extra …") ürün adının altına hizalanır.
 function pushSubLine(lines: Line[], text: string, columns: number, withPrice: boolean): void {
   const budget = columns - SUB_INDENT - (withPrice ? PRICE_COL : 0);
   for (const part of wrap(text, budget, 3)) pushText(lines, `${' '.repeat(SUB_INDENT)}${part}`);
@@ -170,7 +181,8 @@ function renderItem(lines: Line[], item: TicketItem, columns: number, clean: (s:
   });
 
   if (item.variant) pushSubLine(lines, clean(item.variant), columns, withPrice);
-  if (item.without.length > 0) pushSubLine(lines, `ohne ${item.without.map(clean).join(', ')}`, columns, withPrice);
+  const ingredients = ingredientLine(item, clean);
+  if (ingredients) pushSubLine(lines, ingredients, columns, withPrice);
   for (const group of item.groups) {
     if (group.format === 'plus_each') {
       for (const value of group.values) pushSubLine(lines, `+ ${clean(value)}`, columns, withPrice);

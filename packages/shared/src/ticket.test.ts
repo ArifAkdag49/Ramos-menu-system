@@ -256,3 +256,29 @@ describe('fişin başı: tutamak boşluğu ve başlıksız fiş', () => {
     expect(ilk.width).toBe(2);
   });
 });
+
+describe('malzeme satırı: istenmeyen değil istenen malzemeler (18.12.2026)', () => {
+  const sandwich = order.items[1]!;
+  const subLines = (item: TicketPayload['items'][number]): string[] =>
+    renderTicket({ ...order, items: [{ ...item, groups: [], note: null, variant: null }] })
+      .filter((l): l is TextLine => isText(l) && l.width !== 2) // ortalanmış masa adı değil, alt satırlar
+      .map((l) => l.text)
+      .filter((t) => t.startsWith('        ') && t.trim() !== '');
+
+  it('çıkarılan varsa yalnız istenenler basılır ("nur …"), "ohne" satırı yok', () => {
+    const lines = subLines({ ...sandwich, without: ['Tomaten', 'Hirtensalat', 'Zwiebeln', 'Rotkohl'], with: ['Salat'] });
+    expect(lines).toEqual(['        nur Salat']);
+  });
+
+  it('hepsi çıkarıldıysa "ohne alles"', () => {
+    expect(subLines({ ...sandwich, without: ['Salat', 'Tomaten'], with: [] })).toEqual(['        ohne alles']);
+  });
+
+  it('hiçbir şey çıkarılmadıysa malzeme satırı basılmaz', () => {
+    expect(subLines({ ...sandwich, without: [], with: ['Salat', 'Tomaten', 'Zwiebeln'] })).toEqual([]);
+  });
+
+  it('`with` taşımayan eski iş (güncellenmemiş yük) eski "ohne …" satırını basar', () => {
+    expect(subLines({ ...sandwich, without: ['Zwiebeln'] })).toEqual(['        ohne Zwiebeln']);
+  });
+});

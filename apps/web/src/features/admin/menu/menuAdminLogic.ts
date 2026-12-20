@@ -82,6 +82,9 @@ export function previewPayloadFor(
   const without = product.ingredients
     .filter((i) => sel.removedIngredientIds.includes(i.id))
     .map((i) => i.name_de);
+  const wanted = product.ingredients
+    .filter((i) => !sel.removedIngredientIds.includes(i.id))
+    .map((i) => i.name_de);
 
   const groups = product.groups
     .map((g) => ({
@@ -107,6 +110,7 @@ export function previewPayloadFor(
         isBeverage,
         variant: variant ? variant.name_de : null,
         without,
+        with: wanted,
         groups,
         note: null,
         priceCents: unitPriceCents(product, sel) * qty,
