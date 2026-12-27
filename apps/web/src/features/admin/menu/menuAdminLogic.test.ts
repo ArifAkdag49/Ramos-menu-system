@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
-  previewPayloadFor,
   readAllergenLegend,
   reorder,
+  reviveVariants,
   slugify,
   slugWithFallback,
+  toggleInOrder,
   validateGroup,
+  variantNameTaken,
 } from './menuAdminLogic';
 
 describe('menü admin mantığı', () => {
@@ -48,28 +50,6 @@ describe('menü admin mantığı', () => {
   it('slug boş kalırsa kısa ek verilir', () =>
     expect(slugWithFallback('···', 'abcdef01-2345')).toBe('x-abcdef01'));
 
-  it('önizleme payload’u seçimleri fişe çevirir', () => {
-    const p = {
-      id: 'p',
-      code: '05',
-      name: 'Drehspieß Sandwich',
-      variants: [{ id: 'k', name_de: 'Kalb', name_tr: 'Dana' }],
-      ingredients: [{ id: 'z', name_de: 'Zwiebeln', name_tr: 'Soğan' }],
-      groups: [
-        { id: 's', name_de: 'Soße', ticket_format: 'label_values', options: [{ id: 'a', name_de: 'Knoblauch' }] },
-      ],
-    } as never;
-    const payload = previewPayloadFor(p, { variantId: 'k', optionIds: ['a'], removedIngredientIds: ['z'] }, 2);
-    expect(payload.items[0]).toMatchObject({
-      qty: 2,
-      code: '05',
-      variant: 'Kalb',
-      without: ['Zwiebeln'],
-      groups: [{ label: 'Soße', format: 'label_values', values: ['Knoblauch'] }],
-    });
-    expect(payload.table).toBe('Tisch 12');
-  });
-
   it('alerjen lejantı bozuk kayıtları atlar', () => {
     expect(
       readAllergenLegend([
@@ -87,19 +67,35 @@ describe('menü admin mantığı', () => {
     expect(readAllergenLegend('[]')).toEqual([]);
   });
 
-  it('seçim yapılmamış grup fişe girmez', () => {
-    const p = {
-      id: 'p',
-      code: '05',
-      name: 'Sandwich',
-      variants: [],
-      ingredients: [],
-      groups: [
-        { id: 's', name_de: 'Soße', ticket_format: 'label_values', options: [{ id: 'a', name_de: 'Knoblauch' }] },
-      ],
-    } as never;
-    const payload = previewPayloadFor(p, { variantId: null, optionIds: [], removedIngredientIds: [] }, 1);
-    expect(payload.items[0]?.groups).toEqual([]);
-    expect(payload.items[0]?.variant).toBeNull();
+  it('listeden çıkarılıp geri eklenen öğe eski yerine döner', () => {
+    const order = ['a', 'b', 'c', 'd'];
+    expect(toggleInOrder(['a', 'b', 'c'], 'b', order)).toEqual(['a', 'c']);
+    expect(toggleInOrder(['a', 'c'], 'b', order)).toEqual(['a', 'b', 'c']);
+    expect(toggleInOrder(['a', 'b'], 'd', order)).toEqual(['a', 'b', 'd']);
+  });
+
+  it('listede görünmeyen (pasif) seçili öğe korunur', () => {
+    expect(toggleInOrder(['pasif', 'c'], 'a', ['a', 'b', 'c'])).toEqual(['pasif', 'a', 'c']);
+    expect(toggleInOrder(['pasif', 'c'], 'c', ['a', 'b', 'c'])).toEqual(['pasif']);
+  });
+
+  it('kaldırılmış çeşit aynı adla eklenince eski kayıt geri gelir', () => {
+    const old = { id: 'k', name_de: 'Kalb', name_tr: 'Dana', price: 1, is_active: false };
+    const other = { id: 'h', name_de: 'Hähnchen', name_tr: 'Tavuk', price: 1, is_active: true };
+    const fresh = { name_de: ' kalb ', name_tr: '', price: 2, is_active: true };
+    expect(reviveVariants([old, other, fresh])).toEqual([
+      other,
+      { id: 'k', name_de: ' kalb ', name_tr: 'Dana', price: 2, is_active: true },
+    ]);
+    // Eşleşme yoksa liste aynen kalır; kaldırılmış kayıt da kaydedilmeye devam eder.
+    expect(reviveVariants([old, other])).toEqual([old, other]);
+  });
+
+  it('aynı adlı ikinci çeşit yakalanır', () => {
+    const a = { name_de: 'Klein', name_tr: '', is_active: true };
+    const b = { name_de: 'klein ', name_tr: '', is_active: true };
+    const c = { name_de: 'Groß', name_tr: '', is_active: true };
+    expect(variantNameTaken([a, b, c], b)).toBe(true);
+    expect(variantNameTaken([a, b, c], c)).toBe(false);
   });
 });

@@ -150,18 +150,6 @@ test('admin menü yönetimi: fiyat, toplu atama ve ürün görseli', async ({ br
     await openEditor(admin);
     await admin.getByRole('dialog').getByLabel('Görsel seç').setInputFiles(writePng('tek.png'));
     await expect(admin.getByRole('dialog').getByRole('button', { name: 'Değiştir' })).toBeVisible({ timeout: 30_000 });
-    // Önizleme görüntüsü fişin İLGİNÇ hâlini belgelemeli: ters renkli OHNE satırı ve bir grup
-    // seçimi. Boş seçimle çekilen kare, biçimi göstermediği için tasarım kapısında işe yaramaz.
-    const editorPanel = admin.getByRole('dialog');
-    await editorPanel.getByRole('button', { name: 'Zwiebeln' }).click();
-    await editorPanel.getByRole('button', { name: 'Knoblauch' }).click();
-    const preview = editorPanel.getByTestId('ticket-preview');
-    await expect(preview).toContainText('OHNE: Zwiebeln');
-    await expect(preview).toContainText('Soße: Knoblauch');
-    // `scrollIntoViewIfNeeded` kutunun yalnız üstünü görünür kılıyor ve kâğıdın alt kenarı sabit
-    // "Kaydet" çubuğunun altında kalıyordu; ortalayarak fişin tamamı kareye giriyor.
-    await preview.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-    await admin.screenshot({ path: SHOT('m6-ticket-preview-1440.png') });
 
     await waiter.goto(`${BASE}/waiter`);
     await openProductSheet(waiter);
@@ -178,7 +166,7 @@ test('admin menü yönetimi: fiyat, toplu atama ve ürün görseli', async ({ br
 
     // 6c — görseli kaldır → yer tutucu geri gelir
     await openEditor(admin);
-    // `exact` şart: varyant satırlarındaki "Bu seçeneği kaldır" düğmeleri de "Kaldır" içeriyor.
+    // `exact` şart: "Bu çeşidi kaldır" ve "Menüden kaldır" düğmeleri de "Kaldır" içeriyor.
     const removeImage = admin.getByRole('dialog').getByRole('button', { name: 'Kaldır', exact: true });
     await removeImage.click();
     await removeImage.click();

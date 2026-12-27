@@ -285,8 +285,6 @@
       "description": "Açıklama",
       "category": "Kategori",
       "price": "Fiyat",
-      "basePrice": "Taban fiyat",
-      "priceHint": "Örnek: 7,50",
       "isActive": "Satışta",
       "isActiveHint": "Kapalıyken garson ekranında görünmez",
       "isSoldOut": "Tükendi",
@@ -294,20 +292,15 @@
       "inactive": "Satışta değil",
       "saved": "Kaydedildi",
       "duplicated": "Kopya oluşturuldu — numara ver ve satışa al",
-      "archived": "Ürün arşivlendi",
-      "archive": "Arşivle",
+      "archived": "Ürün menüden kaldırıldı",
+      "archive": "Menüden kaldır",
       "archiveConfirm": "Bu ürün menüden kalksın mı? Geçmiş siparişler olduğu gibi kalır.",
       "usedIn": "{{count}} üründe",
       "sections": {
         "basics": "Temel bilgiler",
-        "price": "Fiyat",
-        "image": "Görsel",
-        "allergens": "Alerjen",
         "ingredients": "Malzemeler",
-        "groups": "Seçim grupları",
-        "state": "Durum",
-        "preview": "Fiş önizleme",
-        "actions": "Diğer işlemler"
+        "groups": "Soslar ve ekstralar",
+        "allergens": "Alerjenler"
       },
       "products": {
         "new": "Yeni ürün",
@@ -317,15 +310,10 @@
         "empty": "Bu süzgece uyan ürün yok — aramayı değiştir"
       },
       "variants": {
-        "add": "Seçenek ekle",
-        "default": "Varsayılan",
-        "deactivate": "Bu seçeneği kaldır",
-        "reactivate": "Bu seçeneği geri al",
-        "inactiveNote": "Kaldırıldı — eski siparişlerde göründüğü için silinmez",
-        "basePriceHidden": "Fiyat seçeneklerden gelir; tek fiyat alanı kapalı."
-      },
-      "allergens": {
-        "none": "Alerjen seçilmedi"
+        "add": "Çeşit ekle",
+        "addFirst": "Çeşit ekle (ör. Tavuk / Dana)",
+        "deactivate": "Bu çeşidi kaldır",
+        "inactiveNote": "Kaldırıldı — eski siparişlerde göründüğü için silinmez"
       },
       "categories": {
         "add": "Kategori ekle",
@@ -334,8 +322,8 @@
       },
       "ingredients": {
         "add": "Malzeme ekle",
-        "noneChosen": "Henüz malzeme seçilmedi",
-        "trMissing": "Türkçe adı boş — garson ekranında Almancası görünür"
+        "trMissing": "Türkçe adı boş — garson ekranında Almancası görünür",
+        "pickHint": "Yeşil olanlar üründe var. Müşteri istemezse garson siparişte çıkarabilir."
       },
       "groups": {
         "add": "Grup ekle",
@@ -358,7 +346,7 @@
         "isExclusive": "Tek başına",
         "deactivateOption": "Bu seçeneği kaldır",
         "reactivateOption": "Bu seçeneği geri al",
-        "noneChosen": "Henüz grup seçilmedi"
+        "pickHint": "İşaretli olanları garson siparişte seçer. İçindeki seçenekleri ve fiyatları “Seçim grupları” sekmesinden değiştirebilirsin."
       },
       "bulk": {
         "step1": "1. Ürünleri seç",
@@ -374,19 +362,11 @@
         "unassign": "Bağlantıyı kaldır",
         "done": "{{count}} ürün güncellendi"
       },
-      "preview": {
-        "hint": "Fiş her zaman Almanca basılır.",
-        "variant": "Seçenek",
-        "without": "Çıkarılan malzeme"
-      },
       "image": {
         "choose": "Görsel seç",
         "replace": "Değiştir",
         "remove": "Kaldır",
-        "removeConfirm": "Görsel kaldırılsın mı? Yerine yer tutucu gelir.",
-        "uploading": "Yükleniyor",
-        "dropHint": "Görseli buraya bırak",
-        "laterNote": "Görsel sonra da eklenebilir",
+        "removeConfirm": "Görsel kaldırılsın mı?",
         "saveFirst": "Önce ürünü kaydet, sonra görsel ekle.",
         "error": {
           "too_large": "Dosya çok büyük (en fazla 5 MB)",
@@ -422,34 +402,13 @@
       },
       "quick": {
         "newIngredient": "Listede yok — yeni malzeme ekle",
-        "ingredientHint": "Kütüphaneye eklenir ve bu ürüne seçilir. Fişte Almanca ad yazar (\"ohne …\").",
-        "newOptionButton": "Bu gruba seçenek ekle",
-        "newOption": "Yeni seçenek: {{group}}",
-        "optionHint": "Grubu kullanan bütün ürünlerde görünür. Fiyat farkı boşsa ücretsiz.",
-        "addOption": "Seçeneği ekle",
-        "newGroup": "Listede yok — yeni seçim grubu",
-        "groupHint": "Grup ve ilk seçeneği oluşturulur, bu ürüne eklenir. Diğer seçenekler sonra eklenebilir.",
-        "groupNameDe": "Grup adı (Almanca)",
-        "nameDe": "Almanca ad",
-        "nameTr": "Türkçe ad",
-        "kind": "Tür",
-        "firstOption": "İlk seçenek",
-        "kinds": {
-          "single": "Zorunlu, tek seçim (ör. Pommes / Reis)",
-          "multi": "İsteğe bağlı, birden çok (ör. soslar)",
-          "extra": "Ekstra malzeme (her biri ayrı satır)"
-        },
-        "createGroup": "Grubu oluştur ve ekle",
-        "addAndSelect": "Ekle ve seç",
-        "cancel": "Vazgeç",
-        "sharedNote": "Seçim grupları ortaktır: bir gruba eklenen seçenek o grubu kullanan bütün ürünlerde çıkar.",
         "errors": {
           "required": "Almanca ad gerekli",
           "tooLong": "En fazla 60 karakter",
-          "taken": "Bu ad zaten var",
-          "max": "1 ile 20 arasında bir sayı yaz"
+          "taken": "Bu ad zaten var"
         }
-      }
+      },
+      "noneChosen": "Seçilmedi"
     },
     "staff": {
       "title": "Personel",

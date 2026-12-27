@@ -1,6 +1,6 @@
 import { clsx } from 'clsx';
-import { ArrowDown, ArrowUp } from 'lucide-react';
-import { useId, type ReactNode } from 'react';
+import { ArrowDown, ArrowUp, ChevronDown } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '../../../ui/IconButton';
 
@@ -19,6 +19,7 @@ export function TextField({
   hint,
   type = 'text',
   placeholder,
+  labelClassName,
   inputClassName,
   disabled,
   maxLength,
@@ -36,6 +37,8 @@ export function TextField({
   lang?: string;
   type?: 'text' | 'number' | 'date' | 'time' | 'datetime-local';
   placeholder?: string;
+  /** Tablo gibi dizilen satırlarda etiket tekrar etmesin diye (`sm:sr-only`); adı her zaman kalır. */
+  labelClassName?: string;
   inputClassName?: string;
   disabled?: boolean;
   maxLength?: number;
@@ -45,7 +48,7 @@ export function TextField({
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <label htmlFor={id} className="text-xs font-medium text-muted">
+      <label htmlFor={id} className={clsx('text-xs font-medium text-muted', labelClassName)}>
         {label}
       </label>
       <input
@@ -221,6 +224,51 @@ export function Section({
       </div>
       {children}
     </section>
+  );
+}
+
+/**
+ * Kapalı duran satır: başlık + altında **şu anki durum** ("Marul, Domates, …"). Dokununca seçim
+ * alanı açılır. Uzun çip listeleri böylece yalnız değiştirilecekleri zaman ekranda yer kaplar.
+ */
+export function Disclosure({
+  title,
+  summary,
+  children,
+}: {
+  title: string;
+  summary: string;
+  children: ReactNode;
+}) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <h3>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen((v) => !v)}
+          className="flex min-h-16 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-lime"
+        >
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="text-sm font-semibold">{title}</span>
+            <span className="line-clamp-2 text-xs text-muted">{summary}</span>
+          </span>
+          <ChevronDown
+            aria-hidden
+            size={20}
+            className={clsx('shrink-0 text-muted transition-transform duration-150', open && 'rotate-180')}
+          />
+        </button>
+      </h3>
+      {open ? (
+        <div id={id} className="flex flex-col gap-3 px-4 pb-4">
+          {children}
+        </div>
+      ) : null}
+    </div>
   );
 }
 

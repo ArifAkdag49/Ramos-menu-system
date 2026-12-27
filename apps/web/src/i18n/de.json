@@ -285,8 +285,6 @@
       "description": "Beschreibung",
       "category": "Kategorie",
       "price": "Preis",
-      "basePrice": "Grundpreis",
-      "priceHint": "Beispiel: 7,50",
       "isActive": "Im Verkauf",
       "isActiveHint": "Aus: erscheint nicht im Kellner-Bildschirm",
       "isSoldOut": "Ausverkauft",
@@ -294,20 +292,15 @@
       "inactive": "Nicht im Verkauf",
       "saved": "Gespeichert",
       "duplicated": "Kopie erstellt — Nummer vergeben und freischalten",
-      "archived": "Produkt archiviert",
-      "archive": "Archivieren",
+      "archived": "Produkt aus dem Menü entfernt",
+      "archive": "Aus dem Menü nehmen",
       "archiveConfirm": "Dieses Produkt aus dem Menü nehmen? Alte Bestellungen bleiben unverändert.",
       "usedIn": "in {{count}} Produkten",
       "sections": {
         "basics": "Grunddaten",
-        "price": "Preis",
-        "image": "Bild",
-        "allergens": "Allergene",
         "ingredients": "Zutaten",
-        "groups": "Auswahlgruppen",
-        "state": "Status",
-        "preview": "Bon-Vorschau",
-        "actions": "Weitere Aktionen"
+        "groups": "Soßen und Extras",
+        "allergens": "Allergene"
       },
       "products": {
         "new": "Neues Produkt",
@@ -318,14 +311,9 @@
       },
       "variants": {
         "add": "Variante hinzufügen",
-        "default": "Standard",
+        "addFirst": "Variante hinzufügen (z. B. Hähnchen / Kalb)",
         "deactivate": "Diese Variante entfernen",
-        "reactivate": "Diese Variante zurückholen",
-        "inactiveNote": "Entfernt — wird nicht gelöscht, da sie in alten Bestellungen steht",
-        "basePriceHidden": "Der Preis kommt aus den Varianten; das einzelne Preisfeld ist aus."
-      },
-      "allergens": {
-        "none": "Keine Allergene gewählt"
+        "inactiveNote": "Entfernt — wird nicht gelöscht, da sie in alten Bestellungen steht"
       },
       "categories": {
         "add": "Kategorie hinzufügen",
@@ -334,8 +322,8 @@
       },
       "ingredients": {
         "add": "Zutat hinzufügen",
-        "noneChosen": "Noch keine Zutat gewählt",
-        "trMissing": "Türkischer Name fehlt — angezeigt wird dann der deutsche"
+        "trMissing": "Türkischer Name fehlt — angezeigt wird dann der deutsche",
+        "pickHint": "Grün = im Produkt. Auf Wunsch lässt der Kellner sie bei der Bestellung weg."
       },
       "groups": {
         "add": "Gruppe hinzufügen",
@@ -358,7 +346,7 @@
         "isExclusive": "Allein stehend",
         "deactivateOption": "Diese Option entfernen",
         "reactivateOption": "Diese Option zurückholen",
-        "noneChosen": "Noch keine Gruppe gewählt"
+        "pickHint": "Angekreuztes wählt der Kellner bei der Bestellung. Optionen und Preise änderst du im Bereich „Auswahlgruppen“."
       },
       "bulk": {
         "step1": "1. Produkte wählen",
@@ -374,19 +362,11 @@
         "unassign": "Verknüpfung lösen",
         "done": "{{count}} Produkte aktualisiert"
       },
-      "preview": {
-        "hint": "Der Bon wird immer auf Deutsch gedruckt.",
-        "variant": "Variante",
-        "without": "Weggelassene Zutat"
-      },
       "image": {
         "choose": "Bild wählen",
         "replace": "Ersetzen",
         "remove": "Entfernen",
-        "removeConfirm": "Bild entfernen? Es erscheint wieder der Platzhalter.",
-        "uploading": "Wird hochgeladen",
-        "dropHint": "Bild hierher ziehen",
-        "laterNote": "Das Bild kann auch später kommen",
+        "removeConfirm": "Bild entfernen?",
         "saveFirst": "Erst das Produkt speichern, dann das Bild hinzufügen.",
         "error": {
           "too_large": "Datei zu groß (höchstens 5 MB)",
@@ -422,34 +402,13 @@
       },
       "quick": {
         "newIngredient": "Nicht in der Liste — neue Zutat",
-        "ingredientHint": "Wird zur Bibliothek hinzugefügt und hier ausgewählt. Auf dem Bon steht der deutsche Name („ohne …“).",
-        "newOptionButton": "Option zu dieser Gruppe",
-        "newOption": "Neue Option: {{group}}",
-        "optionHint": "Erscheint bei allen Produkten mit dieser Gruppe. Ohne Aufpreis = kostenlos.",
-        "addOption": "Option hinzufügen",
-        "newGroup": "Nicht in der Liste — neue Auswahlgruppe",
-        "groupHint": "Gruppe und erste Option werden angelegt und diesem Produkt zugeordnet. Weitere Optionen später.",
-        "groupNameDe": "Gruppenname (Deutsch)",
-        "nameDe": "Name (Deutsch)",
-        "nameTr": "Name (Türkisch)",
-        "kind": "Art",
-        "firstOption": "Erste Option",
-        "kinds": {
-          "single": "Pflicht, eine Auswahl (z. B. Pommes / Reis)",
-          "multi": "Optional, mehrere (z. B. Soßen)",
-          "extra": "Extra-Zutat (je eine Zeile)"
-        },
-        "createGroup": "Gruppe anlegen und zuordnen",
-        "addAndSelect": "Hinzufügen und auswählen",
-        "cancel": "Abbrechen",
-        "sharedNote": "Auswahlgruppen sind gemeinsam: eine neue Option erscheint bei allen Produkten mit dieser Gruppe.",
         "errors": {
           "required": "Deutscher Name erforderlich",
           "tooLong": "Höchstens 60 Zeichen",
-          "taken": "Name existiert bereits",
-          "max": "Zahl zwischen 1 und 20"
+          "taken": "Name existiert bereits"
         }
-      }
+      },
+      "noneChosen": "Nichts gewählt"
     },
     "staff": {
       "title": "Personal",

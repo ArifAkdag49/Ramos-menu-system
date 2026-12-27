@@ -142,12 +142,13 @@ export function Sheet({
           SIDE_PANEL[side],
         )}
       >
-        <div className="sticky top-0 flex items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3">
+        {/* `z-10`: içerikteki konumlu öğeler (ürün görseli) kaydırılınca başlığın üstüne binmesin. */}
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3">
           <h2 className="text-xl font-semibold">{title}</h2>
           <IconButton label={closeLabel} icon={<X aria-hidden size={22} />} disabled={busy} onClick={onClose} />
         </div>
         <div className="px-4 py-4">{children}</div>
-        {footer ? <div className="sticky bottom-0 bg-surface px-4 pb-4">{footer}</div> : null}
+        {footer ? <div className="sticky bottom-0 z-10 bg-surface px-4 pb-4">{footer}</div> : null}
       </div>
     </div>,
     document.body,
