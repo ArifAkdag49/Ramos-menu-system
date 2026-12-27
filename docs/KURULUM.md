@@ -481,7 +481,7 @@ Ekran iki bölümdür: üstte **Masa durumu** (anında çalışır), altta **Mas
 
 **Menü** altındaki sekmeler: **Ürünler · Kategoriler · Malzemeler · Seçim grupları · Toplu atama · Toplu görsel**.
 
-- **Ürün düzenleme:** Numara, ad, açıklama, fiyat ya da seçenekler (ör. Hähnchen / Kalb), alerjen kodları, çıkarılabilir malzemeler, seçim grupları, **Satışta** ve **Tükendi** anahtarları. Altta **Fiş önizleme** fişin nasıl basılacağını gösterir. Menüden kalkacak ürün **Arşivle** ile kaldırılır; geçmiş siparişler olduğu gibi kalır.
+- **Ürün düzenleme:** Üstte fotoğraf, ad, numara, kategori, açıklama ve **Fiyat**. Ürünün çeşitleri varsa (ör. Tavuk / Dana) her birinin adı ve fiyatı ayrı satırdadır. Altında **Satışta** ve **Tükendi**. **Malzemeler**, **Soslar ve ekstralar** ve **Alerjenler** kapalı durur ve o an seçili olanları yazar; dokununca açılır, içindekilere dokunarak seçilir ya da kaldırılır. Sos ve ekstraların içindeki seçenekler ve fiyat farkları **Seçim grupları** sekmesinden değiştirilir. Menüden kalkacak ürün **Menüden kaldır** ile kaldırılır; geçmiş siparişler olduğu gibi kalır.
 - **Kategoriler:** Almanca/Türkçe ad, sıra (yukarı/aşağı), **İçecek** işareti. İçecekler fişte en sonda basılır.
 - **Malzemeler:** Çıkarılabilir malzemelerin Almanca (fişte) ve Türkçe (ekranda) adları.
 - **Seçim grupları:** Sos, garnitür gibi seçimler; en az/en çok seçim sayısı, fiyat farkı, varsayılan seçenek.
@@ -502,7 +502,7 @@ Ekran iki bölümdür: üstte **Masa durumu** (anında çalışır), altta **Mas
 
 <img src="screenshots/m6-menu-products-1440.png" alt="Menü: ürün listesi" width="720">
 
-<img src="screenshots/m6-product-editor-1440.png" alt="Ürün düzenleyici" width="720">
+<img src="screenshots/m6-product-editor-1440.png" alt="Ürün düzenleyici" width="420">
 
 ### 6.4 Ürün görselleri
 

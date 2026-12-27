@@ -1,4 +1,4 @@
-import { unitPriceCents, type MenuProduct, type Selection, type TicketPayload } from '@ramos/shared';
+import { sameName } from './quickAddLogic';
 
 export type GroupErrorKey = 'min_gt_max' | 'min_gt_options' | 'max_gt_options';
 
@@ -64,60 +64,45 @@ export function slugify(s: string): string {
 /** Ad boşsa ya da tümü aksan/işaretse slug boş kalır; benzersizliği korumak için kısa bir ek verilir. */
 export const slugWithFallback = (name: string, seed: string): string => slugify(name) || `x-${seed.slice(0, 8)}`;
 
-/** Önizleme fişi gerçek bir siparişe ait değildir; sabit örnek masa/numara ile çizilir. */
-const PREVIEW = { table: 'Tisch 12', orderNo: 47, round: 1, waiter: 'Vorschau' } as const;
+/**
+ * Aç/kapat listesinde bir öğeyi ekler ya da çıkarır. Eklenen öğe sona değil, `order`daki yerine
+ * girer: yanlışlıkla kapatılıp yeniden açılan malzeme fişte ve garson ekranında eski yerinde kalır.
+ * `order`da olmayan seçili öğeler (ör. pasifleşmiş bir malzeme) olduğu gibi korunur.
+ */
+export function toggleInOrder(selected: string[], id: string, order: readonly string[]): string[] {
+  if (selected.includes(id)) return selected.filter((x) => x !== id);
+  const at = order.indexOf(id);
+  const next = at < 0 ? -1 : selected.findIndex((x) => order.indexOf(x) > at);
+  return next < 0 ? [...selected, id] : [...selected.slice(0, next), id, ...selected.slice(next)];
+}
+
+interface NamedVariant {
+  id?: string;
+  name_de: string;
+  name_tr: string;
+  is_active: boolean;
+}
 
 /**
- * Ürün + seçimden tek kalemli örnek fiş yükü. Fiş **her zaman Almanca**dır (BUILD-PROMPT §5),
- * bu yüzden varyant, malzeme ve seçenek adlarında `localName` değil doğrudan `name_de` kullanılır —
- * TR arayüzde bile mutfağa giden kâğıt aynı kalır.
+ * Kaldırılmış bir çeşit aynı adla yeniden eklendiğinde yeni satır açılmaz, eski kayıt geri gelir:
+ * `product_variants (product_id, name_de)` benzersizdir ve kaldırılan çeşit silinmediği için ikinci
+ * kayıt `23505` ile reddedilirdi. Eski satırlar ekranda görünmediğinden bunu kullanıcı çözemezdi.
  */
-export function previewPayloadFor(
-  product: MenuProduct,
-  sel: Selection,
-  qty: number,
-  isBeverage = false,
-): TicketPayload {
-  const variant = product.variants.find((v) => v.id === sel.variantId);
-  const without = product.ingredients
-    .filter((i) => sel.removedIngredientIds.includes(i.id))
-    .map((i) => i.name_de);
-  const wanted = product.ingredients
-    .filter((i) => !sel.removedIngredientIds.includes(i.id))
-    .map((i) => i.name_de);
-
-  const groups = product.groups
-    .map((g) => ({
-      label: g.name_de,
-      format: g.ticket_format,
-      values: g.options.filter((o) => sel.optionIds.includes(o.id)).map((o) => o.name_de),
-    }))
-    .filter((g) => g.values.length > 0);
-
-  return {
-    kind: 'order',
-    header: "RAMO'S · KÜCHE",
-    table: PREVIEW.table,
-    orderNo: PREVIEW.orderNo,
-    round: PREVIEW.round,
-    createdAt: new Date().toISOString(),
-    waiter: PREVIEW.waiter,
-    items: [
-      {
-        qty,
-        code: product.code,
-        name: product.name,
-        isBeverage,
-        variant: variant ? variant.name_de : null,
-        without,
-        with: wanted,
-        groups,
-        note: null,
-        priceCents: unitPriceCents(product, sel) * qty,
-      },
-    ],
-  };
+export function reviveVariants<T extends NamedVariant>(variants: T[]): T[] {
+  const revived = new Set<string>();
+  const next = variants.map((v) => {
+    if (v.id || !v.is_active) return v;
+    const old = variants.find((o) => o.id && !o.is_active && !revived.has(o.id) && sameName(o.name_de, v.name_de));
+    if (!old?.id) return v;
+    revived.add(old.id);
+    return { ...v, id: old.id, name_tr: v.name_tr || old.name_tr };
+  });
+  return next.filter((v) => v.is_active || !v.id || !revived.has(v.id));
 }
+
+/** Aynı adı taşıyan ikinci çeşit kaydedilemez; hatayı sunucudan önce satırın altında göstermek için. */
+export const variantNameTaken = <T extends NamedVariant>(variants: T[], v: T): boolean =>
+  variants.some((o) => o !== v && sameName(o.name_de, v.name_de));
 
 export interface AllergenEntry {
   code: string;

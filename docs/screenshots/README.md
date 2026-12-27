@@ -60,7 +60,7 @@ Görüntülerin çoğu Playwright E2E koşularında yeniden üretilir. Üreten s
 | `m6-dashboard-drawer-390.png` | Telefon: gezinme çekmecesi açık | `m6-admin-gate.spec.ts` |
 | `m6-menu-products-1440.png` | Menü yönetimi: ürün listesi | `admin-menu.spec.ts` |
 | `m6-product-editor-1440.png` | Ürün düzenleyici | `admin-menu.spec.ts` |
-| `m6-ticket-preview-1440.png` | Fiş önizleme | `admin-menu.spec.ts` |
+| `m6-ticket-preview-1440.png` | Ürün düzenleyicideki eski fiş önizleme (27.12.2026’da kaldırıldı) | artık üretilmiyor |
 
 ## M8 · Canlı yayın (Görev 28)
 

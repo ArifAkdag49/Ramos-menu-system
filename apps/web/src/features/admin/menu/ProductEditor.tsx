@@ -1,6 +1,6 @@
-import type { MenuProduct } from '@ramos/shared';
-import { Archive, Copy, Save } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { formatEuro, localName } from '@ramos/shared';
+import { Check, Copy, Save, Trash2 } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AdminCategory, AdminIngredient, AdminOptionGroup, AdminProduct } from '../../../data/adminMenu';
 import { Button } from '../../../ui/Button';
@@ -16,12 +16,11 @@ import {
   upsertProduct,
   type VariantInput,
 } from './adminMenuApi';
-import { MoveButtons, Section, SelectField, TextArea, TextField, Toggle } from './fields';
-import { reorder, type AllergenEntry } from './menuAdminLogic';
+import { Disclosure, Section, SelectField, TextArea, TextField, Toggle } from './fields';
+import { reviveVariants, toggleInOrder, variantNameTaken, type AllergenEntry } from './menuAdminLogic';
 import { centsToInput, parseEuroInput } from './money';
 import { ProductImageField } from './ProductImageField';
-import { GroupOptionsQuickAdd, QuickAddGroup, QuickAddIngredient } from './QuickAdd';
-import { TicketPreview } from './TicketPreview';
+import { QuickAddIngredient } from './QuickAdd';
 import { VariantsEditor, type VariantDraft } from './VariantsEditor';
 
 interface Form {
@@ -78,8 +77,14 @@ function formFrom(product: AdminProduct | null, fallbackCategoryId: string): For
 
 /**
  * Ürün editörü — listedeki satıra dokununca sağdan açılan çekmece (masaüstü öncelikli, telefonda
- * tam ekran). Tek ana eylem **Kaydet**tir; Kopyala ve Arşivle alt tarafta, ayrı ve sessiz durur
+ * tam ekran). Tek ana eylem **Kaydet**tir; Çoğalt ve Menüden kaldır altta, sessiz durur
  * (BUILD-PROMPT §10.1).
+ *
+ * İşletme sahibi için **kasıtlı olarak sade** (27.12.2026): sık değişenler (fotoğraf, ad, fiyat,
+ * satışta/tükendi) açıkta; malzeme, sos/ekstra ve alerjen tek satırlık özetle kapalı durur. Üçünde de
+ * tek hareket vardır: dokun, seçilsin ya da kalksın. Seçim gruplarının **içi** (seçenek, fiyat farkı,
+ * en az/en çok) burada değil Seçim grupları sekmesinde düzenlenir — gruplar ortaktır, bir üründe
+ * yapılan değişiklik hepsini etkilerdi. Fiş önizlemesi Ayarlar'da ve sipariş geçmişindedir.
  *
  * Kaydetme sırası kasıtlı: önce ürün satırı (yeni üründe `id` buradan gelir), sonra varyantlar,
  * en son bağlantılar. Ürün numarası çakışırsa (`23505`) hiçbir bağlantı yazılmamış olur.
@@ -108,21 +113,28 @@ export function ProductEditor({
   onSaved: (message: string) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const isTr = i18n.language !== 'de';
-  const [form, setForm] = useState<Form>(() => formFrom(product, categories[0]?.id ?? ''));
+  const locale = i18n.language === 'de' ? 'de' : 'tr';
+  const [initial] = useState<Form>(() => formFrom(product, categories[0]?.id ?? ''));
+  const [form, setForm] = useState<Form>(initial);
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [saving, setSaving] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
 
   const patch = (fields: Partial<Form>) => setForm((f) => ({ ...f, ...fields }));
-  const activeVariants = form.variants.filter((v) => v.is_active);
+  const variants = reviveVariants(form.variants);
+  const activeVariants = variants.filter((v) => v.is_active);
   const hasVariants = activeVariants.length > 0;
-  const category = categories.find((c) => c.id === form.category_id);
 
-  const previewProduct = useMemo<MenuProduct>(
-    () => buildPreviewProduct(form, product, ingredients, groups),
-    [form, product, ingredients, groups],
-  );
+  // Üründe olanlar önde, kalanlar arkada. Sıra panel açıldığı andaki seçime göredir: dokununca
+  // hiçbir şey yer değiştirmez.
+  const ingredientRows = selectedFirst(ingredients.filter((i) => i.is_active), initial.ingredientIds);
+  const groupRows = selectedFirst(groups.filter((g) => g.is_active), initial.groupIds);
+  // Kayıt sırası: pasifleştiği için ekranda görünmeyen bağlantılar da kendi yerini korur.
+  const ingredientOrder = [...initial.ingredientIds, ...ingredientRows.map((i) => i.id)];
+  const groupOrder = [...initial.groupIds, ...groupRows.map((g) => g.id)];
+  const allergenOrder = allergenLegend.map((a) => a.code);
+
+  const summaryOf = (names: string[]) => (names.length > 0 ? names.join(', ') : t('admin.menu.noneChosen'));
 
   const validate = (): Record<string, string> | null => {
     const found: Record<string, string> = {};
@@ -132,6 +144,7 @@ export function ProductEditor({
     if (hasVariants) {
       for (const v of activeVariants) {
         if (!v.name_de.trim()) found[`${v.key}:name`] = t('admin.menu.errors.nameRequired');
+        else if (variantNameTaken(variants, v)) found[`${v.key}:name`] = t('admin.menu.quick.errors.taken');
         if (parseEuroInput(v.priceInput) === null) found[`${v.key}:price`] = t('admin.menu.errors.priceInvalid');
       }
     } else if (parseEuroInput(form.basePriceInput) === null) {
@@ -164,8 +177,8 @@ export function ProductEditor({
         sort: product?.sort ?? 0,
       });
 
-      if (form.variants.length > 0) {
-        const rows: VariantInput[] = form.variants.map((v, i) => ({
+      if (variants.length > 0) {
+        const rows: VariantInput[] = variants.map((v, i) => ({
           id: v.id,
           name_de: v.name_de.trim(),
           name_tr: v.name_tr.trim() || null,
@@ -216,11 +229,6 @@ export function ProductEditor({
     }
   };
 
-  const moveInList = (list: string[], fromId: string, toId: string): string[] => {
-    const order = reorder(list.map((id) => ({ id })), fromId, toId);
-    return order.length > 0 ? order.map((o) => o.id) : list;
-  };
-
   return (
     <Sheet
       open={open}
@@ -242,8 +250,22 @@ export function ProductEditor({
           </p>
         ) : null}
 
-        <Section title={t('admin.menu.sections.basics')}>
-          <div className="grid gap-3 sm:grid-cols-[8rem_1fr]">
+        <Card>
+          {product ? (
+            <ProductImageField
+              product={{ id: product.id, code: product.code, image_path: form.image_path }}
+              onChanged={(image_path) => patch({ image_path })}
+            />
+          ) : (
+            <p className="text-xs text-muted">{t('admin.menu.image.saveFirst')}</p>
+          )}
+          <TextField
+            label={t('admin.menu.productName')}
+            value={form.name}
+            error={errors.name}
+            onChange={(name) => patch({ name })}
+          />
+          <div className="grid grid-cols-[6rem_1fr] gap-3">
             <TextField
               label={t('admin.menu.code')}
               value={form.code}
@@ -253,121 +275,43 @@ export function ProductEditor({
               inputClassName="tabular"
               onChange={(code) => patch({ code })}
             />
-            <TextField
-              label={t('admin.menu.productName')}
-              value={form.name}
-              error={errors.name}
-              onChange={(name) => patch({ name })}
+            <SelectField
+              label={t('admin.menu.category')}
+              value={form.category_id}
+              onChange={(category_id) => patch({ category_id })}
+              options={categories.map((c) => ({ value: c.id, label: localName(c, locale) }))}
             />
           </div>
           <TextArea
             label={t('admin.menu.description')}
+            rows={2}
             value={form.description}
             onChange={(description) => patch({ description })}
           />
-          <SelectField
-            label={t('admin.menu.category')}
-            value={form.category_id}
-            onChange={(category_id) => patch({ category_id })}
-            options={categories.map((c) => ({ value: c.id, label: isTr && c.name_tr ? c.name_tr : c.name_de }))}
-          />
-        </Section>
+        </Card>
 
-        <Section title={t('admin.menu.sections.price')}>
-          {hasVariants ? (
-            <p className="text-xs text-muted">{t('admin.menu.variants.basePriceHidden')}</p>
-          ) : (
+        <Section title={t('admin.menu.price')}>
+          {hasVariants ? null : (
             <TextField
-              label={t('admin.menu.basePrice')}
+              label={t('admin.menu.price')}
+              labelClassName="sr-only"
               value={form.basePriceInput}
               error={errors.basePrice}
+              inputMode="decimal"
               placeholder="7,50"
-              inputClassName="tabular"
-              hint={t('admin.menu.priceHint')}
+              inputClassName="tabular sm:w-40"
               onChange={(basePriceInput) => patch({ basePriceInput })}
             />
           )}
           <VariantsEditor
             variants={form.variants}
             errors={errors}
-            onChange={(variants) => patch({ variants })}
+            startPrice={form.basePriceInput}
+            onChange={(next) => patch({ variants: next })}
           />
         </Section>
 
-        <Section title={t('admin.menu.sections.image')}>
-          {product ? (
-            <ProductImageField
-              product={{ id: product.id, code: product.code, image_path: form.image_path }}
-              onChanged={(image_path) => patch({ image_path })}
-            />
-          ) : (
-            <p className="text-xs text-muted">{t('admin.menu.image.saveFirst')}</p>
-          )}
-        </Section>
-
-        <Section title={t('admin.menu.sections.allergens')}>
-          <div className="flex flex-wrap gap-2">
-            {allergenLegend.map((a) => {
-              const selected = form.allergens.includes(a.code);
-              return (
-                <Chip
-                  key={a.code}
-                  selected={selected}
-                  onClick={() =>
-                    patch({
-                      allergens: selected
-                        ? form.allergens.filter((c) => c !== a.code)
-                        : [...form.allergens, a.code],
-                    })
-                  }
-                >
-                  <span className="tabular font-semibold">{a.code}</span>
-                  <span className="ml-1 text-xs text-muted">{isTr ? a.tr : a.de}</span>
-                </Chip>
-              );
-            })}
-          </div>
-          <p className="tabular text-xs text-muted">
-            {form.allergens.length > 0 ? form.allergens.join(',') : t('admin.menu.allergens.none')}
-          </p>
-        </Section>
-
-        <Section title={t('admin.menu.sections.ingredients')}>
-          <PickList
-            all={ingredients.filter((i) => i.is_active).map((i) => ({ id: i.id, label: isTr && i.name_tr ? i.name_tr : i.name_de }))}
-            selected={form.ingredientIds}
-            onChange={(ingredientIds) => patch({ ingredientIds })}
-            onMove={(from, to) => patch({ ingredientIds: moveInList(form.ingredientIds, from, to) })}
-            emptyLabel={t('admin.menu.ingredients.noneChosen')}
-          />
-          <QuickAddIngredient
-            ingredients={ingredients}
-            onCreated={(id) => setForm((f) => ({ ...f, ingredientIds: [...f.ingredientIds, id] }))}
-          />
-        </Section>
-
-        <Section title={t('admin.menu.sections.groups')}>
-          <PickList
-            all={groups.filter((g) => g.is_active).map((g) => ({ id: g.id, label: g.admin_label || g.name_de }))}
-            selected={form.groupIds}
-            onChange={(groupIds) => patch({ groupIds })}
-            onMove={(from, to) => patch({ groupIds: moveInList(form.groupIds, from, to) })}
-            emptyLabel={t('admin.menu.groups.noneChosen')}
-          />
-          {form.groupIds.flatMap((id) => {
-            const g = groups.find((x) => x.id === id);
-            return g ? [<GroupOptionsQuickAdd key={id} group={g} />] : [];
-          })}
-          {form.groupIds.length > 0 ? (
-            <p className="text-xs text-muted">{t('admin.menu.quick.sharedNote')}</p>
-          ) : null}
-          <QuickAddGroup
-            groups={groups}
-            onCreated={(id) => setForm((f) => ({ ...f, groupIds: [...f.groupIds, id] }))}
-          />
-        </Section>
-
-        <Section title={t('admin.menu.sections.state')}>
+        <Card>
           <Toggle
             label={t('admin.menu.isActive')}
             hint={t('admin.menu.isActiveHint')}
@@ -380,169 +324,161 @@ export function ProductEditor({
             checked={form.is_sold_out}
             onChange={(is_sold_out) => patch({ is_sold_out })}
           />
-        </Section>
+        </Card>
 
-        <Section title={t('admin.menu.sections.preview')}>
-          <TicketPreview product={previewProduct} isBeverage={category?.is_beverage ?? false} />
-        </Section>
+        <div className="divide-y divide-border overflow-hidden rounded-card border border-border">
+          <Disclosure
+            title={t('admin.menu.sections.ingredients')}
+            summary={summaryOf(
+              form.ingredientIds.flatMap((id) => {
+                const i = ingredients.find((x) => x.id === id && x.is_active);
+                return i ? [localName(i, locale)] : [];
+              }),
+            )}
+          >
+            <p className="text-xs text-muted">{t('admin.menu.ingredients.pickHint')}</p>
+            <ChipPicker
+              items={ingredientRows.map((i) => ({ id: i.id, label: localName(i, locale) }))}
+              selected={form.ingredientIds}
+              onToggle={(id) =>
+                setForm((f) => ({ ...f, ingredientIds: toggleInOrder(f.ingredientIds, id, ingredientOrder) }))
+              }
+            />
+            <QuickAddIngredient
+              ingredients={ingredients}
+              onCreated={(id) => setForm((f) => ({ ...f, ingredientIds: [...f.ingredientIds, id] }))}
+            />
+          </Disclosure>
+
+          <Disclosure
+            title={t('admin.menu.sections.groups')}
+            summary={summaryOf(
+              form.groupIds.flatMap((id) => {
+                const g = groups.find((x) => x.id === id && x.is_active);
+                return g ? [localName(g, locale)] : [];
+              }),
+            )}
+          >
+            <p className="text-xs text-muted">{t('admin.menu.groups.pickHint')}</p>
+            <div className="flex flex-col gap-3">
+              {groupRows.map((g) => (
+                <Toggle
+                  key={g.id}
+                  label={localName(g, locale)}
+                  hint={g.options
+                    .filter((o) => o.is_active)
+                    .sort((a, b) => a.sort - b.sort)
+                    .map((o) =>
+                      o.price_delta_cents > 0
+                        ? `${localName(o, locale)} +${formatEuro(o.price_delta_cents)}`
+                        : localName(o, locale),
+                    )
+                    .join(', ')}
+                  checked={form.groupIds.includes(g.id)}
+                  onChange={() =>
+                    setForm((f) => ({ ...f, groupIds: toggleInOrder(f.groupIds, g.id, groupOrder) }))
+                  }
+                />
+              ))}
+            </div>
+          </Disclosure>
+
+          <Disclosure
+            title={t('admin.menu.sections.allergens')}
+            summary={summaryOf(
+              form.allergens.map((code) => allergenLegend.find((a) => a.code === code)?.[locale] ?? code),
+            )}
+          >
+            <ChipPicker
+              items={allergenLegend.map((a) => ({ id: a.code, label: `${a.code} · ${a[locale]}` }))}
+              selected={form.allergens}
+              onToggle={(code) =>
+                setForm((f) => ({ ...f, allergens: toggleInOrder(f.allergens, code, allergenOrder) }))
+              }
+            />
+          </Disclosure>
+        </div>
 
         {product ? (
-          <Section title={t('admin.menu.sections.actions')}>
+          confirmArchive ? (
+            <div className="flex flex-col gap-3 rounded-card border border-danger/40 bg-danger/10 p-4">
+              <p className="text-sm text-danger-ink">{t('admin.menu.archiveConfirm')}</p>
+              <div className="flex gap-2">
+                <Button variant="danger" loading={saving} onClick={() => void handleArchive()}>
+                  {t('admin.menu.archive')}
+                </Button>
+                <Button variant="ghost" onClick={() => setConfirmArchive(false)}>
+                  {t('common.cancel')}
+                </Button>
+              </div>
+            </div>
+          ) : (
             <div className="flex flex-wrap gap-2">
               <Button
-                variant="secondary"
+                variant="ghost"
                 icon={<Copy aria-hidden size={18} />}
                 disabled={saving}
                 onClick={() => void handleDuplicate()}
               >
                 {t('common.duplicate')}
               </Button>
-              {confirmArchive ? (
-                <div className="flex w-full flex-col gap-2 rounded-card border border-danger/40 bg-danger/10 p-3">
-                  <p className="text-xs text-danger-ink">{t('admin.menu.archiveConfirm')}</p>
-                  <div className="flex gap-2">
-                    <Button variant="danger" loading={saving} onClick={() => void handleArchive()}>
-                      {t('admin.menu.archive')}
-                    </Button>
-                    <Button variant="ghost" onClick={() => setConfirmArchive(false)}>
-                      {t('common.cancel')}
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <Button
-                  variant="ghost"
-                  icon={<Archive aria-hidden size={18} />}
-                  disabled={saving}
-                  onClick={() => setConfirmArchive(true)}
-                >
-                  {t('admin.menu.archive')}
-                </Button>
-              )}
+              <Button
+                variant="ghost"
+                icon={<Trash2 aria-hidden size={18} />}
+                disabled={saving}
+                onClick={() => setConfirmArchive(true)}
+              >
+                {t('admin.menu.archive')}
+              </Button>
             </div>
-          </Section>
+          )
         ) : null}
       </div>
     </Sheet>
   );
 }
 
-/** Kütüphaneden çoklu seçim + sıralama: seçilenler üstte sıralı, seçilmeyenler altta çip olarak. */
-function PickList({
-  all,
+function Card({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col gap-3 rounded-card border border-border p-4">{children}</div>;
+}
+
+/** Dokunulunca açılıp kapanan çipler. Seçili olan yalnız renkle değil, onay işaretiyle de ayrılır. */
+function ChipPicker({
+  items,
   selected,
-  onChange,
-  onMove,
-  emptyLabel,
+  onToggle,
 }: {
-  all: { id: string; label: string }[];
+  items: { id: string; label: string }[];
   selected: string[];
-  onChange: (next: string[]) => void;
-  onMove: (fromId: string, toId: string) => void;
-  emptyLabel: string;
+  onToggle: (id: string) => void;
 }) {
-  const byId = new Map(all.map((x) => [x.id, x.label]));
-  const chosen = selected.filter((id) => byId.has(id));
-  const rest = all.filter((x) => !selected.includes(x.id));
-
   return (
-    <div className="flex flex-col gap-3">
-      {chosen.length === 0 ? (
-        <p className="text-xs text-muted">{emptyLabel}</p>
-      ) : (
-        <ul className="flex flex-col divide-y divide-border rounded-control border border-border bg-surface-2">
-          {chosen.map((id, i) => (
-            <li key={id} className="flex items-center justify-between gap-2 pl-3">
-              <span className="min-w-0 truncate text-sm">{byId.get(id)}</span>
-              <span className="flex items-center">
-                <MoveButtons
-                  disabledUp={i === 0}
-                  disabledDown={i === chosen.length - 1}
-                  onUp={() => onMove(id, chosen[i - 1] ?? id)}
-                  onDown={() => onMove(id, chosen[i + 1] ?? id)}
-                />
-                <Chip selected onClick={() => onChange(selected.filter((x) => x !== id))}>
-                  ✕
-                </Chip>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="flex flex-wrap gap-2">
-        {rest.map((x) => (
-          <Chip key={x.id} onClick={() => onChange([...selected, x.id])}>
+    <div className="flex flex-wrap gap-2">
+      {items.map((x) => {
+        const on = selected.includes(x.id);
+        return (
+          <Chip
+            key={x.id}
+            selected={on}
+            icon={on ? <Check aria-hidden size={16} /> : undefined}
+            className="text-sm"
+            onClick={() => onToggle(x.id)}
+          >
             {x.label}
           </Chip>
-        ))}
-      </div>
+        );
+      })}
     </div>
   );
 }
 
-/** Form hâlinden önizleme için `MenuProduct` kurar — kaydedilmemiş değişiklikler de fişte görünür. */
-function buildPreviewProduct(
-  form: Form,
-  product: AdminProduct | null,
-  ingredients: AdminIngredient[],
-  groups: AdminOptionGroup[],
-): MenuProduct {
-  const ingById = new Map(ingredients.map((i) => [i.id, i]));
-  const grpById = new Map(groups.map((g) => [g.id, g]));
-  return {
-    id: product?.id ?? 'preview',
-    category_id: form.category_id,
-    code: form.code.trim() || null,
-    name: form.name.trim() || '—',
-    description: form.description || null,
-    base_price_cents: parseEuroInput(form.basePriceInput),
-    allergens: form.allergens.join(',') || null,
-    image_path: form.image_path,
-    is_sold_out: form.is_sold_out,
-    sort: product?.sort ?? 0,
-    variants: form.variants
-      .filter((v) => v.is_active)
-      .map((v, i) => ({
-        id: v.key,
-        name_de: v.name_de || '—',
-        name_tr: v.name_tr || null,
-        price_cents: parseEuroInput(v.priceInput) ?? 0,
-        is_default: v.is_default,
-        sort: i,
-      })),
-    ingredients: form.ingredientIds.flatMap((id, i) => {
-      const ing = ingById.get(id);
-      return ing ? [{ id: ing.id, name_de: ing.name_de, name_tr: ing.name_tr, sort: i }] : [];
-    }),
-    groups: form.groupIds.flatMap((id, i) => {
-      const g = grpById.get(id);
-      if (!g) return [];
-      return [
-        {
-          id: g.id,
-          name_de: g.name_de,
-          name_tr: g.name_tr,
-          min_select: g.min_select,
-          max_select: g.max_select,
-          ticket_format: g.ticket_format,
-          sort: i,
-          options: g.options
-            .filter((o) => o.is_active)
-            .sort((a, b) => a.sort - b.sort)
-            .map((o) => ({
-              id: o.id,
-              name_de: o.name_de,
-              name_tr: o.name_tr,
-              price_delta_cents: o.price_delta_cents,
-              is_default: o.is_default,
-              is_exclusive: o.is_exclusive,
-              sort: o.sort,
-            })),
-        },
-      ];
-    }),
+/** Seçili olanlar kendi sırasıyla önde, kalanlar kütüphane sırasıyla arkada. */
+function selectedFirst<T extends { id: string }>(all: T[], selected: string[]): T[] {
+  const rank = (x: T) => {
+    const i = selected.indexOf(x.id);
+    return i < 0 ? selected.length : i;
   };
+  return [...all].sort((a, b) => rank(a) - rank(b));
 }
 
 type ErrorField = 'code' | 'form';
